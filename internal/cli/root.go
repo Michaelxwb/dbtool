@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"dbtool/internal/gui"
 	"dbtool/internal/profile"
 	"dbtool/internal/render"
 	"dbtool/internal/sqlite"
@@ -51,12 +52,11 @@ func NewRootCmd() *cobra.Command {
 
 	rootCmd := &cobra.Command{
 		Use:          "dbtool",
-		Short:        "Cross-platform SQLite/Adiantum CLI tool",
-		Long:         "A standalone CLI for encrypted SQLite databases (ncruces/go-sqlite3 + adiantum VFS).",
+		Short:        "Cross-platform SQLite desktop tool",
+		Long:         "A standalone desktop-first SQLite tool (GUI + minimal CLI automation commands).",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			// 无子命令时直接进入交互式 shell，符合“连接后立即可操作”的使用习惯。
-			return app.runShell(cmd, 200, 80, false)
+			return app.runGUI(cmd)
 		},
 	}
 
@@ -72,7 +72,6 @@ func NewRootCmd() *cobra.Command {
 
 	rootCmd.AddCommand(app.newPingCmd())
 	rootCmd.AddCommand(app.newExportCmd())
-	rootCmd.AddCommand(app.newShellCmd())
 	rootCmd.AddCommand(app.newProfileCmd())
 	rootCmd.AddCommand(newVersionCmd())
 
@@ -215,6 +214,11 @@ func (a *App) openDB(cmd *cobra.Command) (*sql.DB, error) {
 		ctx = context.Background()
 	}
 	return sqlite.Open(ctx, cfg)
+}
+
+func (a *App) runGUI(cmd *cobra.Command) error {
+	desktop := gui.New(a.profileFile)
+	return desktop.Run(cmd.Context())
 }
 
 func rowsToStrings(rows *sql.Rows, maxRows int, maxCellWidth int) ([]string, [][]string, bool, error) {

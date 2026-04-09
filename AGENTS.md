@@ -1,17 +1,15 @@
 # Project Guidelines
 
 ## Team Identity
-- Team: [team name]
-- Project: [project name]
-- Language: [primary language]
+- Team: dbtool
+- Project: dbtool
+- Language: Go
 
 ## Core Principles
 - All changes must include tests
 - Single responsibility per function (<= 50 lines)
 - No loose typing or silent exception handling
 - Handle errors explicitly
-- Target Go version is 1.23.x; keep compatibility with the `go.mod` baseline
-- CLI commands should return errors via `RunE`; process exit is handled only in `cmd/dbtool/main.go`
 
 ## Forbidden Patterns
 - Hard-coded secrets or credentials

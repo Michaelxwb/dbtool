@@ -1,11 +1,11 @@
 # dbtool
 
-`dbtool` 是独立的跨平台 SQLite 终端工具，第一目标就是：
+`dbtool` 是独立的跨平台 SQLite 桌面工具（GUI 优先，保留最小 CLI 自动化命令），第一目标就是：
 
-- 启动即进入交互式 shell
-- 用户指定数据库类型 + 数据库文件
-- 输入密码后连接并执行 SQL
-- 常用能力只在 shell 内通过 `.command` 使用
+- 启动即进入可视化界面
+- 支持 `sqlite` 与 `adiantum` 两种连接
+- 支持多标签 SQL 编辑执行
+- 支持对象树浏览与表结构编辑
 
 支持数据库类型：
 
@@ -19,7 +19,7 @@ go mod tidy
 go build -o bin/dbtool ./cmd/dbtool
 ```
 
-## 最常用用法
+## 最常用用法（GUI）
 
 ### 1) 直接启动（推荐）
 
@@ -27,61 +27,37 @@ go build -o bin/dbtool ./cmd/dbtool
 ./bin/dbtool
 ```
 
-会进入连接向导：
+会打开桌面 GUI，连接后可在界面内执行 SQL：
 
 1. 选择数据库类型（`adiantum` / `sqlite`）
 2. 输入数据库文件路径
-3. 输入密码/密钥（adiantum 模式，终端隐藏输入）
+3. 输入密码/密钥（adiantum）
 
-连接成功后进入 `dbtool>` 交互终端。
+连接成功后即可在多标签页执行查询并查看结果。
 
-### 2) 非交互启动
+## CLI 最小命令（自动化）
 
 ```bash
-# adiantum
-./bin/dbtool --db-type adiantum --db /path/to/app.db --password your_password --no-prompt
-
-# sqlite
-./bin/dbtool --db-type sqlite --db /path/to/plain.db --no-prompt
+./bin/dbtool version
+./bin/dbtool ping --db-type sqlite --db /path/to/plain.db
+./bin/dbtool export --table users --out ./users.csv --db-type sqlite --db /path/to/plain.db
+./bin/dbtool profile list
 ```
 
-> adiantum 模式下：
-> - 若输入是 64 位 hex，会直接当作 hex key 使用；
-> - 否则会对密码做 SHA-256 转为 hex key 后连接。
+## 自动发版（GitHub Actions）
 
-## shell 内置命令（核心）
+仓库已集成 tag 触发发布流水线：
 
-- `.help`
-- `.tables`
-- `.schema <table>`
-- `.describe <table>`
-- `.query <sql>`
-- `.exec <sql>`
-- `.mode table|json`
-- `.maxrows <n>`
-- `.maxcell <n>`
-- `.page <n>`
-- `.pagesize <n>`
-- `.total on|off`
-- `.quit` / `.exit`
+- 触发条件：推送版本标签 `v*`（例如 `v1.0.0`）
+- 流程：`go test ./...` → 多平台构建 → 自动创建 GitHub Release
+- 产物命名：`dbtool_<version>_<os>_<arch>`
 
-> 结果集字段很多或内容过长时，会自动切换为纵向记录视图（`-- row N --`）以提升可读性。
+发布步骤：
 
-## 对外命令（保留）
-
-- `ping` 测试连接
-- `export` 导出 CSV
-- `profile` 管理连接配置
-- `version` 查看版本
-
-## 全局参数
-
-- `--db-type`：`adiantum|sqlite`
-- `--db`：数据库文件路径
-- `--password`：连接密码
-- `--hexkey`：64位 hex 密钥（优先于 password）
-- `--no-prompt`：禁用交互提示，参数缺失即报错
-- `--timeout`：连接超时（默认 `10s`）
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
 
 ## 安全建议
 

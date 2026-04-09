@@ -1,6 +1,6 @@
 /bin/
 /dist/
+/.idea/
 *.log
 *.csv
 .DS_Store
-.idea/

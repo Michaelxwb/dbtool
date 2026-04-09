@@ -1,6 +1,8 @@
 package cli
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestNormalizeSQL(t *testing.T) {
 	got := normalizeSQL("  select 1; ; ")
@@ -56,5 +58,21 @@ func TestSecretToHexKey(t *testing.T) {
 	}
 	if len(derived) != 64 {
 		t.Fatalf("derived len=%d", len(derived))
+	}
+}
+
+func TestRootCmdMinimalSubcommands(t *testing.T) {
+	cmd := NewRootCmd()
+	got := map[string]bool{}
+	for _, c := range cmd.Commands() {
+		got[c.Name()] = true
+	}
+	for _, need := range []string{"version", "ping", "export", "profile"} {
+		if !got[need] {
+			t.Fatalf("missing command %q", need)
+		}
+	}
+	if got["shell"] {
+		t.Fatal("shell command should not be exposed in minimal CLI mode")
 	}
 }

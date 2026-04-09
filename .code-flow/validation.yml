@@ -1,30 +1,36 @@
 validators:
-    - name: "Python 语法检查"
-      trigger: "**/*.py"
-      command: "python3 -m py_compile {files}"
-      timeout: 30000
-      on_fail: "检查语法错误"
+  - name: "Go 格式检查 (gofmt)"
+    trigger: "**/*.go"
+    command: "[ -z \"$(gofmt -l {files})\" ]"
+    timeout: 30000
+    on_fail: "运行 gofmt -w {files} 自动修复格式问题"
 
-    - name: "TypeScript 类型检查"
-      trigger: "**/*.{ts,tsx}"
-      command: "npx tsc --noEmit"
-      timeout: 30000
-      on_fail: "检查类型定义"
+  - name: "Go 静态检查 (vet)"
+    trigger: "**/*.go"
+    command: "go vet ./..."
+    timeout: 120000
+    on_fail: "根据 vet 输出修复潜在问题"
 
-    - name: "ESLint"
-      trigger: "**/*.{ts,tsx,js,jsx}"
-      command: "npx eslint {files}"
-      timeout: 15000
-      on_fail: "运行 npx eslint --fix 自动修复"
+  - name: "Go 单元测试"
+    trigger: "**/*.go"
+    command: "go test ./..."
+    timeout: 180000
+    on_fail: "修复失败用例，确保测试全部通过"
 
-    - name: "Python 类型检查"
-      trigger: "**/*.py"
-      command: "python3 -m mypy {files}"
-      timeout: 30000
-      on_fail: "检查类型注解，参见 specs/backend/code-quality-performance.md"
+  - name: "Go 构建检查"
+    trigger: "**/*.go"
+    command: "go build ./cmd/dbtool"
+    timeout: 120000
+    on_fail: "修复编译错误，确保可生成可执行文件"
 
-    - name: "Pytest"
-      trigger: "**/*.py"
-      command: "python3 -m pytest --tb=short -q"
-      timeout: 60000
-      on_fail: "测试失败，检查断言和 mock 是否需要更新"
+  - name: "Go 模块变更回归 (go.mod)"
+    trigger: "go.mod"
+    command: "go test ./... && go build ./cmd/dbtool"
+    timeout: 240000
+    on_fail: "检查依赖变更是否引入回归，并更新 go.sum"
+
+  - name: "Go 模块变更回归 (go.sum)"
+    trigger: "go.sum"
+    command: "go test ./... && go build ./cmd/dbtool"
+    timeout: 240000
+    on_fail: "检查依赖锁定变更是否引入回归"
