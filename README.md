@@ -50,13 +50,22 @@ go build -o bin/dbtool ./cmd/dbtool
 
 - 触发条件：推送版本标签 `v*`（例如 `v1.0.0`）
 - 流程：`go test ./...` → 多平台构建 → 自动创建 GitHub Release
-- 产物命名：`dbtool_<version>_<os>_<arch>`
+- 产物命名：
+  - `linux` / `darwin`：`dbtool_<version>_<os>_<arch>.tar.gz`（保留可执行权限）
+  - `windows`：`dbtool_<version>_<os>_<arch>.exe`（GUI 子系统，双击不弹黑色控制台）
 
 发布步骤：
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
+```
+
+macOS 下载后示例：
+
+```bash
+tar -xzf dbtool_v1.0.0_darwin_arm64.tar.gz
+./dbtool_v1.0.0_darwin_arm64
 ```
 
 ## 安全建议

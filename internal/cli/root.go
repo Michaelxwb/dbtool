@@ -48,6 +48,8 @@ type queryRunOptions struct {
 }
 
 func NewRootCmd() *cobra.Command {
+	disableWindowsMousetrap()
+
 	app := &App{}
 
 	rootCmd := &cobra.Command{
@@ -76,6 +78,11 @@ func NewRootCmd() *cobra.Command {
 	rootCmd.AddCommand(newVersionCmd())
 
 	return rootCmd
+}
+
+func disableWindowsMousetrap() {
+	cobra.MousetrapHelpText = ""
+	cobra.MousetrapDisplayDuration = 0
 }
 
 func newVersionCmd() *cobra.Command {

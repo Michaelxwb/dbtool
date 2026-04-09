@@ -2,6 +2,9 @@ package cli
 
 import (
 	"testing"
+	"time"
+
+	"github.com/spf13/cobra"
 )
 
 func TestNormalizeSQL(t *testing.T) {
@@ -74,5 +77,26 @@ func TestRootCmdMinimalSubcommands(t *testing.T) {
 	}
 	if got["shell"] {
 		t.Fatal("shell command should not be exposed in minimal CLI mode")
+	}
+}
+
+func TestDisableWindowsMousetrap(t *testing.T) {
+	oldText := cobra.MousetrapHelpText
+	oldDuration := cobra.MousetrapDisplayDuration
+	t.Cleanup(func() {
+		cobra.MousetrapHelpText = oldText
+		cobra.MousetrapDisplayDuration = oldDuration
+	})
+
+	cobra.MousetrapHelpText = "placeholder"
+	cobra.MousetrapDisplayDuration = 5 * time.Second
+
+	disableWindowsMousetrap()
+
+	if cobra.MousetrapHelpText != "" {
+		t.Fatalf("mousetrap text should be empty, got=%q", cobra.MousetrapHelpText)
+	}
+	if cobra.MousetrapDisplayDuration != 0 {
+		t.Fatalf("mousetrap duration should be 0, got=%s", cobra.MousetrapDisplayDuration)
 	}
 }

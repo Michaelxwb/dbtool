@@ -53,11 +53,11 @@ jobs:
             goos: windows
             goarch: amd64
             ext: ".exe"
-          - runner: macos-13
+          - runner: macos-15-intel
             goos: darwin
             goarch: amd64
             ext: ""
-          - runner: macos-14
+          - runner: macos-15
             goos: darwin
             goarch: arm64
             ext: ""
@@ -92,13 +92,26 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME}"
-          OUT="dist/dbtool_${VERSION}_${{ matrix.goos }}_${{ matrix.goarch }}${{ matrix.ext }}"
           mkdir -p dist
+          BASE="dbtool_${VERSION}_${{ matrix.goos }}_${{ matrix.goarch }}"
+          OUT="dist/${BASE}${{ matrix.ext }}"
+          LDFLAGS="-X dbtool/internal/version.Version=${VERSION} -X dbtool/internal/version.GitCommit=${GITHUB_SHA} -X dbtool/internal/version.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [[ "${{ matrix.goos }}" == "windows" ]]; then
+            LDFLAGS="${LDFLAGS} -H=windowsgui"
+          fi
           GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build \
             -trimpath \
-            -ldflags "-X dbtool/internal/version.Version=${VERSION} -X dbtool/internal/version.GitCommit=${GITHUB_SHA} -X dbtool/internal/version.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -ldflags "${LDFLAGS}" \
             -o "${OUT}" \
             ./cmd/dbtool
+
+          # GitHub release assets are downloaded without unix executable bit.
+          # Package linux/macos binaries as tar.gz to preserve +x on extract.
+          if [[ "${{ matrix.goos }}" != "windows" ]]; then
+            chmod +x "${OUT}"
+            tar -czf "dist/${BASE}.tar.gz" -C dist "${BASE}"
+            rm -f "${OUT}"
+          fi
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
