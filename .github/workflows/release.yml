@@ -105,9 +105,15 @@ jobs:
             -o "${OUT}" \
             ./cmd/dbtool
 
-          # GitHub release assets are downloaded without unix executable bit.
-          # Package linux/macos binaries as tar.gz to preserve +x on extract.
-          if [[ "${{ matrix.goos }}" != "windows" ]]; then
+          if [[ "${{ matrix.goos }}" == "darwin" ]]; then
+            # Package as .app bundle for macOS
+            APP="dist/dbtool.app"
+            mkdir -p "${APP}/Contents/MacOS"
+            chmod +x "${OUT}"
+            mv "${OUT}" "${APP}/Contents/MacOS/dbtool"
+            sed "s/__VERSION__/${VERSION#v}/" packaging/macos/Info.plist > "${APP}/Contents/Info.plist"
+            cd dist && zip -r "${BASE}.zip" dbtool.app && rm -rf dbtool.app && cd ..
+          elif [[ "${{ matrix.goos }}" == "linux" ]]; then
             chmod +x "${OUT}"
             tar -czf "dist/${BASE}.tar.gz" -C dist "${BASE}"
             rm -f "${OUT}"

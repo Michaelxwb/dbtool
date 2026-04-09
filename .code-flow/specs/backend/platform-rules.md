@@ -7,6 +7,8 @@
 
 ## Patterns
 - 使用 feature flag 控制灰度发布。
+- GUI 初始化必须包含渲染器回退机制：先尝试 OpenGL，失败后自动降级到软件渲染（`FYNE_RENDERER=software`），用 `recover()` 捕获 panic。
+- macOS 发布产物必须打包为 `.app` bundle（`Contents/MacOS/` + `Info.plist`），不得发布裸二进制。
 
 ## Anti-Patterns
 - 禁止在生产环境使用调试级别配置。

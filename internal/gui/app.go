@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -58,16 +59,7 @@ type Desktop struct {
 }
 
 func New(profileFile string) *Desktop {
-	a := app.NewWithID("dbtool.desktop")
-	a.Settings().SetTheme(newCompactTheme(theme.DefaultTheme(), 0.90))
-	w := a.NewWindow("dbtool")
-	return newDesktop(a, w, profileFile)
-}
-
-func newDesktop(a fyne.App, w fyne.Window, profileFile string) *Desktop {
 	return &Desktop{
-		app:         a,
-		win:         w,
 		profileFile: strings.TrimSpace(profileFile),
 		state:       state.New(),
 		treeData:    map[string][]string{},
@@ -76,6 +68,20 @@ func newDesktop(a fyne.App, w fyne.Window, profileFile string) *Desktop {
 		editorByID:  map[string]*widget.Entry{},
 		pageSize:    20,
 	}
+}
+
+func (d *Desktop) initApp() {
+	a := app.NewWithID("dbtool.desktop")
+	a.Settings().SetTheme(newCompactTheme(theme.DefaultTheme(), 0.90))
+	d.app = a
+	d.win = a.NewWindow("dbtool")
+}
+
+func newDesktop(a fyne.App, w fyne.Window, profileFile string) *Desktop {
+	d := New(profileFile)
+	d.app = a
+	d.win = w
+	return d
 }
 
 func (d *Desktop) visibleRows() [][]string {
@@ -127,6 +133,20 @@ func (d *Desktop) jumpToPage(v string) {
 }
 
 func (d *Desktop) Run(_ context.Context) error {
+	if err := d.tryRun(); err != nil {
+		os.Setenv("FYNE_RENDERER", "software")
+		return d.tryRun()
+	}
+	return nil
+}
+
+func (d *Desktop) tryRun() (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("GUI init failed: %v", r)
+		}
+	}()
+	d.initApp()
 	d.buildUI()
 	d.win.Resize(fyne.NewSize(1300, 820))
 	d.win.ShowAndRun()
