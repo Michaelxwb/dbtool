@@ -112,6 +112,7 @@ jobs:
             chmod +x "${OUT}"
             mv "${OUT}" "${APP}/Contents/MacOS/dbtool"
             sed "s/__VERSION__/${VERSION#v}/" packaging/macos/Info.plist > "${APP}/Contents/Info.plist"
+            codesign --sign - --force --deep "${APP}"
             cd dist && zip -r "${BASE}.zip" dbtool.app && rm -rf dbtool.app && cd ..
           elif [[ "${{ matrix.goos }}" == "linux" ]]; then
             chmod +x "${OUT}"

@@ -51,8 +51,9 @@ go build -o bin/dbtool ./cmd/dbtool
 - 触发条件：推送版本标签 `v*`（例如 `v1.0.0`）
 - 流程：`go test ./...` → 多平台构建 → 自动创建 GitHub Release
 - 产物命名：
-  - `linux` / `darwin`：`dbtool_<version>_<os>_<arch>.tar.gz`（保留可执行权限）
-  - `windows`：`dbtool_<version>_<os>_<arch>.exe`（GUI 子系统，双击不弹黑色控制台）
+  - `darwin`：`dbtool_<version>_darwin_<arch>.zip`（`.app` bundle，双击打开）
+  - `linux`：`dbtool_<version>_linux_<arch>.tar.gz`（保留可执行权限）
+  - `windows`：`dbtool_<version>_windows_<arch>.exe`（GUI 子系统，双击不弹黑色控制台）
 
 发布步骤：
 
@@ -61,11 +62,21 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-macOS 下载后示例：
+### macOS 首次打开
+
+从 GitHub Release 下载 `.zip` 后解压，首次打开可能被 Gatekeeper 拦截提示"已损坏"，需执行：
 
 ```bash
-tar -xzf dbtool_v1.0.0_darwin_arm64.tar.gz
-./dbtool_v1.0.0_darwin_arm64
+xattr -cr dbtool.app
+```
+
+然后双击 `dbtool.app` 即可启动。或者右键点击 → "打开" → 确认打开。
+
+### Linux 下载后
+
+```bash
+tar -xzf dbtool_v1.0.0_linux_amd64.tar.gz
+./dbtool_v1.0.0_linux_amd64
 ```
 
 ## 安全建议

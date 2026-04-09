@@ -71,6 +71,9 @@ func New(profileFile string) *Desktop {
 }
 
 func (d *Desktop) initApp() {
+	if os.Getenv("FYNE_RENDERER") == "" {
+		os.Setenv("FYNE_RENDERER", "software")
+	}
 	a := app.NewWithID("dbtool.desktop")
 	a.Settings().SetTheme(newCompactTheme(theme.DefaultTheme(), 0.90))
 	d.app = a
@@ -133,19 +136,6 @@ func (d *Desktop) jumpToPage(v string) {
 }
 
 func (d *Desktop) Run(_ context.Context) error {
-	if err := d.tryRun(); err != nil {
-		os.Setenv("FYNE_RENDERER", "software")
-		return d.tryRun()
-	}
-	return nil
-}
-
-func (d *Desktop) tryRun() (err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			err = fmt.Errorf("GUI init failed: %v", r)
-		}
-	}()
 	d.initApp()
 	d.buildUI()
 	d.win.Resize(fyne.NewSize(1300, 820))
