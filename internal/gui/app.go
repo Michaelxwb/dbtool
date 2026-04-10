@@ -138,6 +138,13 @@ func (d *Desktop) jumpToPage(v string) {
 func (d *Desktop) Run(_ context.Context) error {
 	d.initApp()
 	d.buildUI()
+	d.win.SetCloseIntercept(func() {
+		if d.db != nil {
+			_ = d.db.Close()
+			d.db = nil
+		}
+		d.app.Quit()
+	})
 	d.win.Resize(fyne.NewSize(1300, 820))
 	d.win.ShowAndRun()
 	return nil
