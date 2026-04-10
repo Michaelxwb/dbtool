@@ -53,7 +53,7 @@ go build -o bin/dbtool ./cmd/dbtool
 - 产物命名：
   - `darwin`：`dbtool_<version>_darwin_<arch>.zip`（`.app` bundle，双击打开）
   - `linux`：`dbtool_<version>_linux_<arch>.tar.gz`（保留可执行权限）
-  - `windows`：`dbtool_<version>_windows_<arch>.exe`（GUI 子系统，双击不弹黑色控制台）
+  - `windows`：`dbtool_<version>_windows_<arch>.zip`（含 Mesa3D 软件渲染，解压后双击 `.exe`）
 
 发布步骤：
 
@@ -71,6 +71,12 @@ xattr -cr dbtool.app
 ```
 
 然后双击 `dbtool.app` 即可启动。或者右键点击 → "打开" → 确认打开。
+
+### Windows 下载后
+
+从 GitHub Release 下载 `.zip` 后解压，确保 `opengl32.dll` 和 `dbtool_*.exe` 在同一目录，双击 `.exe` 即可启动。
+
+> `opengl32.dll` 是 Mesa3D 软件渲染库，用于兼容无 GPU 驱动的系统（VM、远程桌面等）。如需使用硬件 GPU 加速，可删除此文件。
 
 ### Linux 下载后
 

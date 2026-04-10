@@ -114,6 +114,13 @@ jobs:
             sed "s/__VERSION__/${VERSION#v}/" packaging/macos/Info.plist > "${APP}/Contents/Info.plist"
             codesign --sign - --force --deep "${APP}"
             cd dist && zip -r "${BASE}.zip" dbtool.app && rm -rf dbtool.app && cd ..
+          elif [[ "${{ matrix.goos }}" == "windows" ]]; then
+            # Bundle Mesa3D software OpenGL (llvmpipe) for systems without GPU drivers
+            MESA_VERSION="26.0.4"
+            curl -sL "https://github.com/mmozeiko/build-mesa/releases/download/${MESA_VERSION}/mesa-llvmpipe-x64-${MESA_VERSION}.7z" -o mesa.7z
+            7z e mesa.7z opengl32.dll -odist/ -y
+            rm mesa.7z
+            cd dist && zip -r "${BASE}.zip" "${BASE}.exe" opengl32.dll && rm -f "${BASE}.exe" opengl32.dll && cd ..
           elif [[ "${{ matrix.goos }}" == "linux" ]]; then
             chmod +x "${OUT}"
             tar -czf "dist/${BASE}.tar.gz" -C dist "${BASE}"
