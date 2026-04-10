@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"dbtool/internal/gui/metadata"
@@ -33,7 +34,9 @@ type Desktop struct {
 	profileFile string
 	state       *state.Store
 
-	db *sql.DB
+	db           *sql.DB
+	queryRunning int32
+	queryCancel  context.CancelFunc
 
 	treeData map[string][]string
 	tree     *widget.Tree
@@ -47,7 +50,7 @@ type Desktop struct {
 	resultHeaders []string
 	resultRows    [][]string
 	resultTable   *widget.Table
-	cellPreview   *widget.Label
+	cellPreview   *widget.RichText
 
 	pageSize   int
 	pageOffset int
@@ -160,9 +163,8 @@ func (d *Desktop) buildUI() {
 	d.status.Alignment = fyne.TextAlignTrailing
 	d.status.Truncation = fyne.TextTruncateEllipsis
 
-	d.cellPreview = widget.NewLabel("")
+	d.cellPreview = widget.NewRichTextWithText("")
 	d.cellPreview.Wrapping = fyne.TextWrapWord
-	d.cellPreview.TextStyle = fyne.TextStyle{Monospace: true}
 
 	d.pageLabel = widget.NewLabel("")
 	d.pageInput = widget.NewEntry()
@@ -418,18 +420,42 @@ func (d *Desktop) runActiveSQL() {
 		d.status.SetText("请先连接数据库")
 		return
 	}
+	if !atomic.CompareAndSwapInt32(&d.queryRunning, 0, 1) {
+		d.status.SetText("查询执行中，请等待...")
+		return
+	}
 	editor := d.activeEditor()
 	if editor == nil {
+		atomic.StoreInt32(&d.queryRunning, 0)
 		d.status.SetText("没有可执行的 SQL 标签")
 		return
 	}
-	res, err := query.Run(context.Background(), d.db, editor.Text, 1000)
-	if err != nil {
-		d.status.SetText("执行失败")
-		d.appendLog(fmt.Sprintf("error: %v", err))
-		return
+	sqlText := editor.Text
+	if d.queryCancel != nil {
+		d.queryCancel()
 	}
-	d.renderResult(res)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	d.queryCancel = cancel
+	d.status.SetText("查询中...")
+	go func() {
+		res, err := query.Run(ctx, d.db, sqlText, 1000)
+		cancel()
+		atomic.StoreInt32(&d.queryRunning, 0)
+		if err != nil {
+			d.resultHeaders = nil
+			d.resultRows = nil
+			d.pageOffset = 0
+			d.refreshPage()
+			if ctx.Err() == context.DeadlineExceeded {
+				d.status.SetText("查询超时（30s）")
+			} else {
+				d.status.SetText("执行失败")
+			}
+			d.appendLog(fmt.Sprintf("error: %v", err))
+			return
+		}
+		d.renderResult(res)
+	}()
 }
 
 func (d *Desktop) renderResult(res query.Result) {
@@ -591,12 +617,19 @@ func (d *Desktop) showSelectedCellTip(id widget.TableCellID) {
 		d.hideCellTip()
 		return
 	}
-	d.cellPreview.SetText(text)
+	d.cellPreview.Segments = []widget.RichTextSegment{
+		&widget.TextSegment{Text: text, Style: widget.RichTextStyle{
+			TextStyle: fyne.TextStyle{Monospace: true},
+			SizeName:  theme.SizeNameText,
+		}},
+	}
+	d.cellPreview.Refresh()
 	d.status.SetText(fmt.Sprintf("单元格[%d,%d]: %s", id.Row+1, id.Col+1, compactText(text, 80)))
 }
 
 func (d *Desktop) hideCellTip() {
-	d.cellPreview.SetText("")
+	d.cellPreview.Segments = nil
+	d.cellPreview.Refresh()
 }
 
 func compactText(s string, max int) string {

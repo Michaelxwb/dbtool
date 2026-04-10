@@ -37,14 +37,14 @@ func BuildDSN(dbPath, hexKey string, plain bool) (string, error) {
 		return "", errors.New("db path is required")
 	}
 	if plain {
-		return dbPath, nil
+		return fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)", dbPath), nil
 	}
 	if err := ValidateHexKey(hexKey); err != nil {
 		return "", err
 	}
 
 	// 与业务服务保持一致：adiantum VFS + hexkey pragma
-	return fmt.Sprintf("file:%s?vfs=adiantum&_pragma=hexkey('%s')", dbPath, hexKey), nil
+	return fmt.Sprintf("file:%s?vfs=adiantum&_pragma=hexkey('%s')&_pragma=busy_timeout(5000)", dbPath, hexKey), nil
 }
 
 func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
@@ -57,6 +57,7 @@ func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	db.SetMaxOpenConns(1)
 
 	timeout := cfg.Timeout
 	if timeout <= 0 {

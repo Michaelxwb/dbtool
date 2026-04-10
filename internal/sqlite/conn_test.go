@@ -12,7 +12,7 @@ func TestBuildDSNEncrypted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildDSN error: %v", err)
 	}
-	want := "file:data/app.db?vfs=adiantum&_pragma=hexkey('" + hex + "')"
+	want := "file:data/app.db?vfs=adiantum&_pragma=hexkey('" + hex + "')&_pragma=busy_timeout(5000)"
 	if dsn != want {
 		t.Fatalf("dsn=%q want=%q", dsn, want)
 	}
@@ -23,7 +23,7 @@ func TestBuildDSNPlain(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildDSN error: %v", err)
 	}
-	if dsn != "data/app.db" {
+	if dsn != "file:data/app.db?_pragma=busy_timeout(5000)" {
 		t.Fatalf("dsn=%q", dsn)
 	}
 }
