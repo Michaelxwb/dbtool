@@ -120,7 +120,7 @@ jobs:
             curl -sL "https://github.com/mmozeiko/build-mesa/releases/download/${MESA_VERSION}/mesa-llvmpipe-x64-${MESA_VERSION}.7z" -o mesa.7z
             7z e mesa.7z opengl32.dll -odist/ -y
             rm mesa.7z
-            cd dist && zip -r "${BASE}.zip" "${BASE}.exe" opengl32.dll && rm -f "${BASE}.exe" opengl32.dll && cd ..
+            cd dist && 7z a "${BASE}.zip" "${BASE}.exe" opengl32.dll && rm -f "${BASE}.exe" opengl32.dll && cd ..
           elif [[ "${{ matrix.goos }}" == "linux" ]]; then
             chmod +x "${OUT}"
             tar -czf "dist/${BASE}.tar.gz" -C dist "${BASE}"
